@@ -153,8 +153,21 @@ export default async function JobDetailPage({
         {isCandidate && (
           <SkillMatchCard
             match={skillMatch}
-            hasCandidateSkills={candidateSkillNames.length > 0}
-            editHref={sourceCv ? `/cv/${sourceCv.id}` : "/dashboard"}
+            emptyPrompt={
+              candidateSkillNames.length === 0 ? (
+                <>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Thêm kỹ năng vào CV để xem độ khớp với tin này.
+                  </p>
+                  <Link
+                    href={sourceCv ? `/cv/${sourceCv.id}` : "/dashboard"}
+                    className="mt-2 inline-block text-primary hover:underline"
+                  >
+                    Cập nhật CV →
+                  </Link>
+                </>
+              ) : undefined
+            }
           />
         )}
         {isCandidate && (

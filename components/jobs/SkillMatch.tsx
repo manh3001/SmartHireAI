@@ -1,28 +1,23 @@
-import Link from "next/link";
+import type { ReactNode } from "react";
 import { Check } from "lucide-react";
 import type { SkillMatch } from "@/lib/skills/match";
 
 export default function SkillMatchCard({
   match,
-  hasCandidateSkills,
-  editHref,
+  subjectLabel = "Bạn",
+  emptyPrompt,
 }: {
   match: SkillMatch;
-  hasCandidateSkills: boolean;
-  editHref: string;
+  subjectLabel?: string;
+  emptyPrompt?: ReactNode;
 }) {
   if (match.total === 0) return null;
 
-  if (!hasCandidateSkills) {
+  if (emptyPrompt != null) {
     return (
       <div className="mt-6 rounded-2xl border border-border bg-card p-4 text-sm">
         <h2 className="font-semibold text-foreground">Độ khớp kỹ năng</h2>
-        <p className="mt-1 text-muted-foreground">
-          Thêm kỹ năng vào CV để xem độ khớp với tin này.
-        </p>
-        <Link href={editHref} className="mt-2 inline-block text-primary hover:underline">
-          Cập nhật CV →
-        </Link>
+        {emptyPrompt}
       </div>
     );
   }
@@ -31,7 +26,7 @@ export default function SkillMatchCard({
     <div className="mt-6 rounded-2xl border border-border bg-card p-4">
       <h2 className="text-sm font-semibold text-foreground">Độ khớp kỹ năng</h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Bạn đáp ứng{" "}
+        {subjectLabel} đáp ứng{" "}
         <strong className="text-foreground">
           {match.matched.length}/{match.total}
         </strong>{" "}
