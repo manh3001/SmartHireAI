@@ -6,6 +6,8 @@ import prisma from "@/lib/db/prisma";
 import Navbar from "@/components/Navbar";
 import { buttonVariants } from "@/components/ui/button";
 import EvaluateFromJob from "./EvaluateFromJob";
+import SkillMatchCard from "@/components/jobs/SkillMatch";
+import { computeSkillMatch, parseSkillList } from "@/lib/skills/match";
 import { composeJdText } from "@/lib/jobs/job-fields";
 import JobDetail from "@/components/jobs/JobDetail";
 import SaveJobButton from "../SaveJobButton";
@@ -65,6 +67,16 @@ export default async function JobDetailPage({
         select: { id: true, title: true },
       })
     : [];
+  const sourceCv = isCandidate
+    ? await prisma.cV.findFirst({
+        where: { userId: session.user.id },
+        orderBy: [{ isDefault: "desc" }, { updatedAt: "desc" }],
+        select: { id: true, skills: { select: { name: true } } },
+      })
+    : null;
+  const candidateSkillNames = sourceCv?.skills.map((s) => s.name) ?? [];
+  const skillMatch = computeSkillMatch(candidateSkillNames, parseSkillList(job.skills ?? ""));
+
   const applied = isCandidate
     ? await prisma.application.findFirst({
         where: { jobId: job.id, candidateId: session.user.id },
@@ -138,6 +150,13 @@ export default async function JobDetailPage({
           <JobDetail job={job} action={actionSlot} />
         </div>
 
+        {isCandidate && (
+          <SkillMatchCard
+            match={skillMatch}
+            hasCandidateSkills={candidateSkillNames.length > 0}
+            editHref={sourceCv ? `/cv/${sourceCv.id}` : "/dashboard"}
+          />
+        )}
         {isCandidate && (
           <EvaluateFromJob
             jobId={job.id}
