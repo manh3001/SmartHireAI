@@ -7,6 +7,8 @@ import Navbar from "@/components/Navbar";
 import ApplicantsBoard, { type ApplicantCard } from "./ApplicantsBoard";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { ApplicationStatus } from "@/lib/applications/status";
+import { computeSkillMatch, parseSkillList } from "@/lib/skills/match";
+import { skillNamesFromSnapshot } from "@/lib/skills/snapshot";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +24,7 @@ export default async function ApplicantsPage({
 
   const job = await prisma.jobDescription.findFirst({
     where: { id, userId: session.user.id },
-    select: { id: true, title: true, company: true },
+    select: { id: true, title: true, company: true, skills: true },
   });
   if (!job) notFound();
 
@@ -35,16 +37,24 @@ export default async function ApplicantsPage({
       coverLetter: true,
       candidate: { select: { name: true } },
       evaluation: { select: { overallScore: true } },
+      cvSnapshot: true,
     },
   });
 
-  const initial: ApplicantCard[] = rows.map((r) => ({
-    id: r.id,
-    status: r.status as ApplicationStatus,
-    candidateName: r.candidate.name,
-    score: r.evaluation?.overallScore ?? null,
-    coverLetter: r.coverLetter,
-  }));
+  const initial: ApplicantCard[] = rows.map((r) => {
+    const m = computeSkillMatch(
+      skillNamesFromSnapshot(r.cvSnapshot),
+      parseSkillList(job.skills ?? ""),
+    );
+    return {
+      id: r.id,
+      status: r.status as ApplicationStatus,
+      candidateName: r.candidate.name,
+      score: r.evaluation?.overallScore ?? null,
+      coverLetter: r.coverLetter,
+      skillPercent: m.total > 0 ? m.percent : null,
+    };
+  });
 
   return (
     <div className="flex min-h-full flex-col bg-muted/20">
