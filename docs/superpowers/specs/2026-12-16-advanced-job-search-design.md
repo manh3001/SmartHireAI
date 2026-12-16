@@ -80,6 +80,12 @@ Chỉ số sức khoẻ hiện tại: ~535 test (vitest), đã dùng Neon + quen
   khớp từng location dưới các filter khác (loại chính chiều location).
 - `FacetCounts` mở rộng: `{ employmentType, experienceLevel, category, workMode, location }`.
 
+> **Cập nhật khi thực thi (2026-12-16):** facet `location` đã bị **bỏ**. Cột `location`
+> là text tự do nên `GROUP BY location` trả chuỗi thô không khớp 4 giá trị cố định
+> `LOCATION_OPTIONS` → sẽ vô hiệu hoá nhầm toàn bộ ô địa điểm trong UI. `FacetCounts`
+> thực tế = `{ employmentType, experienceLevel, category, workMode }`; nhóm checkbox
+> "Địa điểm" hiển thị không kèm số đếm (lọc nhiều địa điểm vẫn chạy). Facet `workMode` giữ nguyên.
+
 ### 5. `JobFilters.tsx`
 - Type / cấp bậc / địa điểm / workMode → **nhóm checkbox** (multi-select), hiển thị
   số đếm facet, disable mục count = 0 (giữ hành vi hiện có).
