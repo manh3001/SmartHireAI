@@ -1,6 +1,6 @@
-import { makePush, appendFilters, type JobFilterInput } from "./job-sql";
+import { makePush, appendFilters, type JobFilterInput, type FacetExclude } from "./job-sql";
 
-export type FacetDimension = "employmentType" | "experienceLevel" | "category";
+export type FacetDimension = FacetExclude;
 
 function colOf(dim: FacetDimension): string {
   return dim === "category" ? "category" : `"${dim}"`;

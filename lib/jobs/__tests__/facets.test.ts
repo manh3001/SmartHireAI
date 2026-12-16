@@ -18,4 +18,10 @@ describe("buildFacetSql", () => {
     expect(sql).toContain(`"employmentType"`);
     expect(params).toContain("react");
   });
+
+  it("workMode facet dem cot workMode", () => {
+    const { sql } = buildFacetSql("workMode", {});
+    expect(sql).toContain(`SELECT "workMode" AS key`);
+    expect(sql).toContain(`"workMode" IS NOT NULL`);
+  });
 });
