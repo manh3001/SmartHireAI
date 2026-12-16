@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import EvaluateFromJob from "./EvaluateFromJob";
 import SkillMatchCard from "@/components/jobs/SkillMatch";
 import CvPicker from "@/components/jobs/CvPicker";
+import SkillGap from "@/components/jobs/SkillGap";
 import { pickCvId } from "@/lib/cv/pick";
 import { computeSkillMatch, parseSkillList } from "@/lib/skills/match";
 import { composeJdText } from "@/lib/jobs/job-fields";
@@ -183,6 +184,9 @@ export default async function JobDetailPage({
               ) : undefined
             }
           />
+        )}
+        {isCandidate && candidateSkillNames.length > 0 && (
+          <SkillGap missing={skillMatch.missing} />
         )}
         {isCandidate && (
           <EvaluateFromJob
