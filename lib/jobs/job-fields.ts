@@ -33,6 +33,20 @@ export const EXPERIENCE_LEVEL_LABELS: Record<ExperienceLevel, string> = {
   LEAD: "Lead",
 };
 
+export type WorkMode = "ONSITE" | "REMOTE" | "HYBRID";
+
+export const WORK_MODES = [
+  "ONSITE",
+  "REMOTE",
+  "HYBRID",
+] as const satisfies readonly WorkMode[];
+
+export const WORK_MODE_LABELS: Record<WorkMode, string> = {
+  ONSITE: "Tại văn phòng",
+  REMOTE: "Remote",
+  HYBRID: "Hybrid",
+};
+
 export type JobTextInput = {
   location?: string | null;
   employmentType?: EmploymentType | null;

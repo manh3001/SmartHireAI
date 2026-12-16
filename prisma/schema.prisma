@@ -156,6 +156,7 @@ model JobDescription {
   location        String?
   employmentType  EmploymentType?
   experienceLevel ExperienceLevel?
+  workMode        WorkMode?
   skills          String          @default("")
   category        String?
   salaryMin        Int?
@@ -203,6 +204,12 @@ enum ExperienceLevel {
   MID
   SENIOR
   LEAD
+}
+
+enum WorkMode {
+  ONSITE
+  REMOTE
+  HYBRID
 }
 
 enum ChatRole {
