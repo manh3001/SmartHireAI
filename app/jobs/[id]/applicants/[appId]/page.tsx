@@ -14,6 +14,9 @@ import NotesPanel from "@/components/NotesPanel";
 import CancelInterviewButton from "./CancelInterviewButton";
 import ScheduleInterviewButton from "./ScheduleInterviewButton";
 import OutcomePanel from "./OutcomePanel";
+import SkillMatchCard from "@/components/jobs/SkillMatch";
+import { computeSkillMatch, parseSkillList } from "@/lib/skills/match";
+import { skillNamesFromSnapshot } from "@/lib/skills/snapshot";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +37,7 @@ export default async function ApplicantDetailPage({
       status: true,
       coverLetter: true,
       cvSnapshot: true,
+      job: { select: { skills: true } },
       candidate: { select: { name: true } },
       evaluation: { select: { overallScore: true, summary: true } },
       events: {
@@ -58,6 +62,11 @@ export default async function ApplicantDetailPage({
   if (!app) notFound();
 
   const cv = app.cvSnapshot as unknown as CvInput;
+
+  const skillMatch = computeSkillMatch(
+    skillNamesFromSnapshot(app.cvSnapshot),
+    parseSkillList(app.job.skills ?? ""),
+  );
 
   const iv = app.interview;
   // Truyền ISO thô; InterviewModal (client) tách ngày/giờ theo múi giờ trình duyệt.
@@ -99,6 +108,8 @@ export default async function ApplicantDetailPage({
             </CardContent>
           </Card>
         )}
+
+        <SkillMatchCard match={skillMatch} subjectLabel="Ứng viên" />
 
         {app.interview && (
           <Card className="mt-3">
