@@ -21,14 +21,14 @@ describe("cursor encode/decode", () => {
 describe("nextCursorFrom", () => {
   const rows = Array.from({ length: 21 }, (_, i) => ({ id: `id${i}`, createdAt: `2026-01-01T00:00:${String(i).padStart(2, "0")}.000Z` }));
   it("khong con trang sau (rows <= limit) -> null", () => {
-    expect(nextCursorFrom({ hasTerm: false, rows: rows.slice(0, 20), limit: 20, prevOffset: 0 })).toBeNull();
+    expect(nextCursorFrom({ cursorMode: "keyset", rows: rows.slice(0, 20), limit: 20, prevOffset: 0 })).toBeNull();
   });
-  it("browse -> keyset tu row thu 'limit'", () => {
-    const c = nextCursorFrom({ hasTerm: false, rows, limit: 20, prevOffset: 0 });
+  it("keyset -> cursor tu row thu 'limit'", () => {
+    const c = nextCursorFrom({ cursorMode: "keyset", rows, limit: 20, prevOffset: 0 });
     expect(c).toEqual({ mode: "keyset", createdAt: rows[19].createdAt, id: "id19" });
   });
-  it("search -> offset += limit", () => {
-    const c = nextCursorFrom({ hasTerm: true, rows, limit: 20, prevOffset: 40 });
+  it("offset -> offset += limit", () => {
+    const c = nextCursorFrom({ cursorMode: "offset", rows, limit: 20, prevOffset: 40 });
     expect(c).toEqual({ mode: "offset", offset: 60 });
   });
 });

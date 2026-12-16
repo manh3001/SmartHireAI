@@ -20,15 +20,16 @@ export function decodeCursor(s: string | null | undefined): SearchCursor | null 
   }
 }
 
-// rows đã lấy limit+1 để biết còn trang sau. Không còn -> null.
+// rows đã lấy limit+1 để biết còn trang sau. cursorMode: "keyset" cho sort newest,
+// "offset" cho relevance & salary (ORDER BY không keyset được an toàn).
 export function nextCursorFrom(p: {
-  hasTerm: boolean;
+  cursorMode: "keyset" | "offset";
   rows: { id: string; createdAt: Date | string }[];
   limit: number;
   prevOffset: number;
 }): SearchCursor | null {
   if (p.rows.length <= p.limit) return null;
-  if (p.hasTerm) return { mode: "offset", offset: p.prevOffset + p.limit };
+  if (p.cursorMode === "offset") return { mode: "offset", offset: p.prevOffset + p.limit };
   const last = p.rows[p.limit - 1];
   const createdAt = typeof last.createdAt === "string" ? last.createdAt : last.createdAt.toISOString();
   return { mode: "keyset", createdAt, id: last.id };

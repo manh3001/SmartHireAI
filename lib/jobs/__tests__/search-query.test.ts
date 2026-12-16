@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildSearchSql } from "../search-query";
+import { buildSearchSql, resolveSort, cursorModeFor } from "../search-query";
 
 describe("buildSearchSql", () => {
   it("khong term -> order theo createdAt, LIMIT limit+1, khong OFFSET", () => {
@@ -46,4 +46,41 @@ describe("buildSearchSql", () => {
     expect(sql).toContain(`AS "applicationCount"`);
     expect(sql).toContain(`FROM "Application"`);
   });
+
+  it("sort newest tuong minh (co term) -> createdAt, keyset, khong OFFSET", () => {
+    const { sql } = buildSearchSql({ term: "react", limit: 20, sort: "newest" });
+    expect(sql).toContain(`ORDER BY "createdAt" DESC, id DESC`);
+    expect(sql).not.toContain("OFFSET");
+  });
+
+  it("sort salary -> order salaryMax NULLS LAST + OFFSET", () => {
+    const { sql } = buildSearchSql({ limit: 20, sort: "salary", cursor: { mode: "offset", offset: 20 } });
+    expect(sql).toContain(`ORDER BY "salaryMax" DESC NULLS LAST, "createdAt" DESC, id DESC`);
+    expect(sql).toContain("OFFSET");
+  });
+
+  it("co term, khong sort -> mac dinh relevance", () => {
+    const { sql } = buildSearchSql({ term: "react", limit: 20 });
+    expect(sql).toContain("word_similarity(");
+  });
+
+  it("khong term, xin relevance -> roi ve newest keyset", () => {
+    const { sql } = buildSearchSql({ limit: 20, sort: "relevance" });
+    expect(sql).toContain(`ORDER BY "createdAt" DESC, id DESC`);
+    expect(sql).not.toContain("word_similarity(");
+  });
+});
+
+describe("resolveSort", () => {
+  it("salary giu nguyen", () => expect(resolveSort({ sort: "salary" })).toBe("salary"));
+  it("newest giu nguyen", () => expect(resolveSort({ term: "x", sort: "newest" })).toBe("newest"));
+  it("co term mac dinh relevance", () => expect(resolveSort({ term: "x" })).toBe("relevance"));
+  it("khong term mac dinh newest", () => expect(resolveSort({})).toBe("newest"));
+  it("xin relevance nhung khong term -> newest", () => expect(resolveSort({ sort: "relevance" })).toBe("newest"));
+});
+
+describe("cursorModeFor", () => {
+  it("newest -> keyset", () => expect(cursorModeFor("newest")).toBe("keyset"));
+  it("relevance -> offset", () => expect(cursorModeFor("relevance")).toBe("offset"));
+  it("salary -> offset", () => expect(cursorModeFor("salary")).toBe("offset"));
 });

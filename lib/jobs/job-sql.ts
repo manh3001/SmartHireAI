@@ -6,12 +6,22 @@ export const SEARCH_EXPR =
 
 export type JobFilterInput = {
   term?: string;
-  employmentType?: string;
-  experienceLevel?: string;
+  employmentType?: string | string[];
+  experienceLevel?: string | string[];
+  workMode?: string | string[];
+  location?: string | string[];
   category?: string;
-  salaryMillions?: number | null;
-  location?: string;
+  salaryMinMillions?: number | null;
+  salaryMaxMillions?: number | null;
+  postedWithinDays?: number | null;
 };
+
+export type FacetExclude =
+  | "employmentType"
+  | "experienceLevel"
+  | "category"
+  | "workMode"
+  | "location";
 
 export function makePush(params: unknown[]): (v: unknown) => string {
   return (v: unknown) => {
@@ -20,10 +30,17 @@ export function makePush(params: unknown[]): (v: unknown) => string {
   };
 }
 
+// Chuẩn hoá 1 giá trị/ mảng -> mảng string đã trim, bỏ rỗng.
+function toList(v: string | string[] | undefined): string[] {
+  if (v == null) return [];
+  const arr = Array.isArray(v) ? v : [v];
+  return arr.map((s) => s.trim()).filter((s) => s.length > 0);
+}
+
 export function appendFilters(
   input: JobFilterInput,
   push: (v: unknown) => string,
-  exclude?: "employmentType" | "experienceLevel" | "category",
+  exclude?: FacetExclude,
 ): { clauses: string[]; nqRef: string | null } {
   const clauses: string[] = [`"isPublic" = true`];
   const term = (input.term ?? "").trim();
@@ -34,21 +51,42 @@ export function appendFilters(
     nqRef = `immutable_unaccent(lower(${p}))`;
     clauses.push(`(${SEARCH_EXPR} ILIKE '%'||${nqRef}||'%' OR ${nqRef} <% ${SEARCH_EXPR})`);
   }
-  if (input.employmentType && exclude !== "employmentType")
-    clauses.push(`"employmentType" = ${push(input.employmentType)}::"EmploymentType"`);
-  if (input.experienceLevel && exclude !== "experienceLevel")
-    clauses.push(`"experienceLevel" = ${push(input.experienceLevel)}::"ExperienceLevel"`);
+
+  const et = toList(input.employmentType);
+  if (et.length && exclude !== "employmentType")
+    clauses.push(`"employmentType" = ANY(${push(et)}::"EmploymentType"[])`);
+
+  const el = toList(input.experienceLevel);
+  if (el.length && exclude !== "experienceLevel")
+    clauses.push(`"experienceLevel" = ANY(${push(el)}::"ExperienceLevel"[])`);
+
+  const wm = toList(input.workMode);
+  if (wm.length && exclude !== "workMode")
+    clauses.push(`"workMode" = ANY(${push(wm)}::"WorkMode"[])`);
+
   if (input.category && exclude !== "category")
     clauses.push(`category = ${push(input.category)}`);
-  const location = (input.location ?? "").trim();
-  if (location) {
-    clauses.push(`location ILIKE '%'||${push(location)}||'%'`);
+
+  const locs = toList(input.location);
+  if (locs.length && exclude !== "location") {
+    const ors = locs.map((l) => `location ILIKE '%'||${push(l)}||'%'`);
+    clauses.push(`(${ors.join(" OR ")})`);
   }
-  if (input.salaryMillions != null) {
-    const vnd = push(input.salaryMillions * MILLION);
-    clauses.push(
-      `(("salaryMax" IS NOT NULL AND "salaryMax" >= ${vnd}) OR ("salaryMax" IS NULL AND "salaryMin" IS NOT NULL AND "salaryMin" >= ${vnd}))`,
-    );
+
+  const hasMin = input.salaryMinMillions != null;
+  const hasMax = input.salaryMaxMillions != null;
+  if (hasMin || hasMax) {
+    clauses.push(`("salaryMin" IS NOT NULL OR "salaryMax" IS NOT NULL)`);
+    if (hasMin)
+      clauses.push(`COALESCE("salaryMax","salaryMin") >= ${push(input.salaryMinMillions! * MILLION)}`);
+    if (hasMax)
+      clauses.push(`COALESCE("salaryMin","salaryMax") <= ${push(input.salaryMaxMillions! * MILLION)}`);
   }
+
+  if (input.postedWithinDays != null && input.postedWithinDays > 0) {
+    const cutoff = new Date(Date.now() - input.postedWithinDays * 86_400_000).toISOString();
+    clauses.push(`"createdAt" >= ${push(cutoff)}::timestamptz`);
+  }
+
   return { clauses, nqRef };
 }
