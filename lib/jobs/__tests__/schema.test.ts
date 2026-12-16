@@ -76,4 +76,26 @@ describe("jobSchema", () => {
     expect(parsedBad.success).toBe(true);
     if (parsedBad.success) expect(parsedBad.data.category).toBeNull();
   });
+
+  it("chấp nhận workMode hợp lệ", () => {
+    const r = jobSchema.safeParse({ ...base, workMode: "REMOTE" });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.workMode).toBe("REMOTE");
+  });
+
+  it("workMode rỗng -> null", () => {
+    const r = jobSchema.safeParse({ ...base, workMode: "" });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.workMode).toBeNull();
+  });
+
+  it("workMode undefined -> null", () => {
+    const r = jobSchema.safeParse({ ...base });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.workMode).toBeNull();
+  });
+
+  it("workMode sai -> lỗi", () => {
+    expect(jobSchema.safeParse({ ...base, workMode: "BOGUS" }).success).toBe(false);
+  });
 });

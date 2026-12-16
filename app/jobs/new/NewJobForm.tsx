@@ -17,6 +17,8 @@ import {
   EMPLOYMENT_TYPE_LABELS,
   EXPERIENCE_LEVELS,
   EXPERIENCE_LEVEL_LABELS,
+  WORK_MODES,
+  WORK_MODE_LABELS,
 } from "@/lib/jobs/job-fields";
 import { JOB_CATEGORIES } from "@/lib/jobs/job-categories";
 
@@ -38,6 +40,7 @@ export default function NewJobForm() {
   const [category, setCategory] = useState("");
   const [employmentType, setEmploymentType] = useState("");
   const [experienceLevel, setExperienceLevel] = useState("");
+  const [workMode, setWorkMode] = useState("");
   const [isPending, startTransition] = useTransition();
   const [salaryMin, setSalaryMin] = useState("");
   const [salaryMax, setSalaryMax] = useState("");
@@ -124,6 +127,14 @@ export default function NewJobForm() {
           <option value="">— Chọn —</option>
           {EXPERIENCE_LEVELS.map((l) => (
             <option key={l} value={l}>{EXPERIENCE_LEVEL_LABELS[l]}</option>
+          ))}
+        </select></div>
+      <div><Label htmlFor="workMode">Hình thức làm việc</Label>
+        <select id="workMode" name="workMode" className={selectClass}
+          value={workMode} onChange={(e) => setWorkMode(e.target.value)}>
+          <option value="">— Không rõ —</option>
+          {WORK_MODES.map((w) => (
+            <option key={w} value={w}>{WORK_MODE_LABELS[w]}</option>
           ))}
         </select></div>
       <div><Label htmlFor="skills">Kỹ năng yêu cầu</Label>
