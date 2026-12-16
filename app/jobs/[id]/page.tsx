@@ -7,6 +7,8 @@ import Navbar from "@/components/Navbar";
 import { buttonVariants } from "@/components/ui/button";
 import EvaluateFromJob from "./EvaluateFromJob";
 import SkillMatchCard from "@/components/jobs/SkillMatch";
+import CvPicker from "@/components/jobs/CvPicker";
+import { pickCvId } from "@/lib/cv/pick";
 import { computeSkillMatch, parseSkillList } from "@/lib/skills/match";
 import { composeJdText } from "@/lib/jobs/job-fields";
 import JobDetail from "@/components/jobs/JobDetail";
@@ -40,10 +42,13 @@ export async function generateMetadata({
 
 export default async function JobDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ cv?: string }>;
 }) {
   const { id } = await params;
+  const { cv } = await searchParams;
   const session = await auth();
 
   const job = await prisma.jobDescription.findFirst({
@@ -67,12 +72,18 @@ export default async function JobDetailPage({
         select: { id: true, title: true },
       })
     : [];
+  const selectedCvId = pickCvId(cv, cvs.map((c) => c.id));
   const sourceCv = isCandidate
-    ? await prisma.cV.findFirst({
-        where: { userId: session.user.id },
-        orderBy: [{ isDefault: "desc" }, { updatedAt: "desc" }],
-        select: { id: true, skills: { select: { name: true } } },
-      })
+    ? selectedCvId
+      ? await prisma.cV.findFirst({
+          where: { id: selectedCvId, userId: session.user.id },
+          select: { id: true, skills: { select: { name: true } } },
+        })
+      : await prisma.cV.findFirst({
+          where: { userId: session.user.id },
+          orderBy: [{ isDefault: "desc" }, { updatedAt: "desc" }],
+          select: { id: true, skills: { select: { name: true } } },
+        })
     : null;
   const candidateSkillNames = sourceCv?.skills.map((s) => s.name) ?? [];
   const skillMatch = computeSkillMatch(candidateSkillNames, parseSkillList(job.skills ?? ""));
@@ -150,6 +161,9 @@ export default async function JobDetailPage({
           <JobDetail job={job} action={actionSlot} />
         </div>
 
+        {isCandidate && (
+          <CvPicker jobId={job.id} cvs={cvs} selectedCvId={sourceCv?.id} />
+        )}
         {isCandidate && (
           <SkillMatchCard
             match={skillMatch}
