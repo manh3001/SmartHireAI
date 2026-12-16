@@ -20,6 +20,7 @@ export type ApplicantCard = {
   candidateName: string;
   score: number | null;
   coverLetter: string;
+  skillPercent: number | null;
 };
 
 export default function ApplicantsBoard({
@@ -90,6 +91,11 @@ export default function ApplicantsBoard({
                     </div>
                     {c.score !== null && (
                       <div className="mt-1"><ScoreBadge score={c.score} /></div>
+                    )}
+                    {c.skillPercent !== null && (
+                      <div className="mt-1 text-xs text-muted-foreground">
+                        🧩 Khớp kỹ năng {c.skillPercent}%
+                      </div>
                     )}
                     {c.coverLetter && (
                       <p className="mt-1 line-clamp-3 text-xs text-muted-foreground">{c.coverLetter}</p>
