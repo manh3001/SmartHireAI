@@ -72,6 +72,9 @@ export default function MockInterview({ jobId }: { jobId: string }) {
   }
 
   function resetAll() {
+    if (listening) stop();
+    reset();
+    startedAt.current = null;
     setStep("idle");
     setQuestions([]);
     setAnswers([]);
