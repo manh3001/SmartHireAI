@@ -22,6 +22,8 @@ import VerifyEmailBanner from "@/components/VerifyEmailBanner";
 import { isEmailVerified } from "@/lib/auth/require-verified";
 import { computeOnboarding } from "@/lib/dashboard/onboarding";
 import OnboardingCard from "@/components/dashboard/OnboardingCard";
+import JobMatchFeed from "@/components/dashboard/JobMatchFeed";
+import { rankJobMatches } from "@/lib/jobs/match-feed";
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -135,6 +137,29 @@ export default async function DashboardPage() {
     website: candidateProfile?.website ?? "",
   });
   const appCount = await prisma.application.count({ where: { candidateId: session.user.id } });
+  const sourceCv = await prisma.cV.findFirst({
+    where: { userId: session.user.id },
+    orderBy: [{ isDefault: "desc" }, { updatedAt: "desc" }],
+    select: { skills: { select: { name: true } } },
+  });
+  const skillNames = sourceCv?.skills.map((s) => s.name) ?? [];
+  const appliedIds = (
+    await prisma.application.findMany({
+      where: { candidateId: session.user.id },
+      select: { jobId: true },
+    })
+  ).map((a) => a.jobId);
+  const recentJobs = await prisma.jobDescription.findMany({
+    where: { isPublic: true, NOT: { skills: "" } },
+    orderBy: { createdAt: "desc" },
+    take: 50,
+    select: { id: true, title: true, company: true, skills: true, createdAt: true },
+  });
+  const matchedJobs = rankJobMatches(skillNames, recentJobs, {
+    minPercent: 40,
+    limit: 5,
+    excludeJobIds: appliedIds,
+  });
   const atLimit = cvCount >= 3;
   return (
     <div className="flex min-h-full flex-col bg-muted/20">
@@ -173,6 +198,7 @@ export default async function DashboardPage() {
             <ProfileCompleteness result={completeness} compact />
           </div>
         )}
+        <JobMatchFeed jobs={matchedJobs} />
         <CandidateStats userId={session.user.id} />
         <div className="flex flex-col gap-3">
           {cvs.length === 0 && (
