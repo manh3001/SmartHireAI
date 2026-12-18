@@ -24,6 +24,8 @@ import { computeOnboarding } from "@/lib/dashboard/onboarding";
 import OnboardingCard from "@/components/dashboard/OnboardingCard";
 import JobMatchFeed from "@/components/dashboard/JobMatchFeed";
 import { rankJobMatches } from "@/lib/jobs/match-feed";
+import CvSuggestions from "@/components/dashboard/CvSuggestions";
+import { cvSuggestions } from "@/lib/candidates/cv-suggestions";
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -160,6 +162,25 @@ export default async function DashboardPage() {
     limit: 5,
     excludeJobIds: appliedIds,
   });
+  const cvDetail = await prisma.cV.findFirst({
+    where: { userId: session.user.id },
+    orderBy: [{ isDefault: "desc" }, { updatedAt: "desc" }],
+    select: {
+      id: true,
+      _count: { select: { skills: true, experiences: true, educations: true, projects: true } },
+      profile: { select: { summary: true } },
+    },
+  });
+  const cvSuggestionList = cvDetail
+    ? cvSuggestions({
+        cvId: cvDetail.id,
+        hasSkills: cvDetail._count.skills > 0,
+        hasExperience: cvDetail._count.experiences > 0,
+        hasEducation: cvDetail._count.educations > 0,
+        hasProjects: cvDetail._count.projects > 0,
+        hasSummary: (cvDetail.profile?.summary ?? "").trim() !== "",
+      })
+    : [];
   const atLimit = cvCount >= 3;
   return (
     <div className="flex min-h-full flex-col bg-muted/20">
@@ -198,6 +219,7 @@ export default async function DashboardPage() {
             <ProfileCompleteness result={completeness} compact />
           </div>
         )}
+        <CvSuggestions suggestions={cvSuggestionList} />
         <JobMatchFeed jobs={matchedJobs} />
         <CandidateStats userId={session.user.id} />
         <div className="flex flex-col gap-3">
