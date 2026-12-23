@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { startMockInterview, scoreMockInterview } from "@/lib/interview-practice/actions";
 import type { MockScoring } from "@/lib/ai/mock-interview-schema";
 import { Button } from "@/components/ui/button";
@@ -19,15 +19,12 @@ export default function MockInterview({ jobId }: { jobId: string }) {
   const [result, setResult] = useState<MockScoring | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const { supported, listening, transcript, start, stop, reset } = useSpeechRecognition();
+  const { supported, listening, start, stop, reset } = useSpeechRecognition();
   const startedAt = useRef<number | null>(null);
 
-  // Trong lúc ghi âm câu activeQ, đổ transcript (có thể cập nhật dần) vào đáp án câu đó.
-  useEffect(() => {
-    if (activeQ !== null) {
-      setAnswers((a) => a.map((v, j) => (j === activeQ ? transcript : v)));
-    }
-  }, [transcript, activeQ]);
+  function setAnswer(i: number, text: string) {
+    setAnswers((a) => a.map((v, j) => (j === i ? text : v)));
+  }
 
   function begin() {
     setError(null);
@@ -42,20 +39,21 @@ export default function MockInterview({ jobId }: { jobId: string }) {
     });
   }
 
-  function toggleMic(i: number) {
+  // now: timestamp of the click event, in milliseconds.
+  function toggleMic(i: number, now: number) {
     if (activeQ === i && listening) {
       stop();
       if (startedAt.current !== null) {
-        const elapsed = (Date.now() - startedAt.current) / 1000;
+        const elapsed = (now - startedAt.current) / 1000;
         setSeconds((s) => s.map((v, j) => (j === i ? v + elapsed : v)));
         startedAt.current = null;
       }
       setActiveQ(null);
     } else {
-      reset();
+      setAnswer(i, "");
       setActiveQ(i);
-      startedAt.current = Date.now();
-      start();
+      startedAt.current = now;
+      start((text) => setAnswer(i, text));
     }
   }
 
@@ -118,13 +116,13 @@ export default function MockInterview({ jobId }: { jobId: string }) {
                 className="mt-1"
                 rows={3}
                 value={answers[i] ?? ""}
-                onChange={(e) => setAnswers((a) => a.map((v, j) => (j === i ? e.target.value : v)))}
+                onChange={(e) => setAnswer(i, e.target.value)}
                 placeholder="Câu trả lời của bạn..."
               />
               {supported && (
                 <button
                   type="button"
-                  onClick={() => toggleMic(i)}
+                  onClick={(e) => toggleMic(i, e.timeStamp)}
                   disabled={activeQ !== null && activeQ !== i}
                   className="mt-1 text-xs text-primary hover:underline disabled:opacity-50"
                 >
