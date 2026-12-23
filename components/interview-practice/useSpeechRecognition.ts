@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 // Kiểu tối thiểu cho Web Speech API (tránh any; không có trong lib.dom chuẩn ổn định).
 type SpeechRecognitionResultLike = { 0: { transcript: string } };
@@ -29,23 +29,31 @@ function getRecognitionCtor(): SpeechRecognitionCtor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
+// Browser support never changes after load, so there is nothing to subscribe to.
+const subscribeNever = () => () => {};
+
 export function useSpeechRecognition(): {
   supported: boolean;
   listening: boolean;
-  transcript: string;
-  start: () => void;
+  /** Starts a new recording; onTranscript receives the full text so far each time it grows. */
+  start: (onTranscript: (text: string) => void) => void;
   stop: () => void;
+  /** Drops the current recording: later results are ignored. */
   reset: () => void;
 } {
-  const [supported, setSupported] = useState(false);
+  const supported = useSyncExternalStore(
+    subscribeNever,
+    () => getRecognitionCtor() !== null,
+    () => false,
+  );
   const [listening, setListening] = useState(false);
-  const [transcript, setTranscript] = useState("");
+  const transcriptRef = useRef("");
+  const onTranscriptRef = useRef<((text: string) => void) | null>(null);
   const recRef = useRef<SpeechRecognitionLike | null>(null);
 
   useEffect(() => {
     const Ctor = getRecognitionCtor();
     if (!Ctor) return;
-    setSupported(true);
     const rec = new Ctor();
     rec.lang = "vi-VN";
     rec.interimResults = false;
@@ -56,7 +64,9 @@ export function useSpeechRecognition(): {
         text += e.results[i][0].transcript;
       }
       const chunk = text.trim();
-      if (chunk) setTranscript((prev) => (prev ? prev + " " : "") + chunk);
+      if (!chunk) return;
+      transcriptRef.current = (transcriptRef.current ? transcriptRef.current + " " : "") + chunk;
+      onTranscriptRef.current?.(transcriptRef.current);
     };
     rec.onend = () => setListening(false);
     rec.onerror = () => setListening(false);
@@ -71,9 +81,10 @@ export function useSpeechRecognition(): {
     };
   }, []);
 
-  function start(): void {
+  function start(onTranscript: (text: string) => void): void {
     if (!recRef.current) return;
-    setTranscript("");
+    transcriptRef.current = "";
+    onTranscriptRef.current = onTranscript;
     try {
       recRef.current.start();
       setListening(true);
@@ -91,10 +102,11 @@ export function useSpeechRecognition(): {
     setListening(false);
   }
   function reset(): void {
-    setTranscript("");
+    transcriptRef.current = "";
+    onTranscriptRef.current = null;
   }
 
-  return { supported, listening, transcript, start, stop, reset };
+  return { supported, listening, start, stop, reset };
 }
 
 // Đọc văn bản thành tiếng (best-effort). No-op nếu trình duyệt không hỗ trợ.

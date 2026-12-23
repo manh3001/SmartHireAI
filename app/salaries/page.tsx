@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -15,6 +16,8 @@ export const metadata: Metadata = {
 };
 
 export default async function SalariesPage() {
+  // Skip prerendering: the build must not need a database.
+  await connection();
   const { byCategory, byLevel, bySkill, matrix } = await getCachedSalaryData();
   const categoryRows: SalaryBarRow[] = byCategory.map((c) => ({
     label: c.label,
