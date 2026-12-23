@@ -26,6 +26,8 @@ import JobMatchFeed from "@/components/dashboard/JobMatchFeed";
 import { rankJobMatches } from "@/lib/jobs/match-feed";
 import CvSuggestions from "@/components/dashboard/CvSuggestions";
 import { cvSuggestions } from "@/lib/candidates/cv-suggestions";
+import ProfileSalaryInsightCard from "@/components/dashboard/ProfileSalaryInsight";
+import { inferSalaryTarget, buildProfileSalaryInsight } from "@/lib/salary/profile-insight";
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -181,6 +183,31 @@ export default async function DashboardPage() {
         hasSummary: (cvDetail.profile?.summary ?? "").trim() !== "",
       })
     : [];
+  const appliedSignals = (
+    await prisma.application.findMany({
+      where: { candidateId: session.user.id },
+      select: { job: { select: { category: true, experienceLevel: true } } },
+    })
+  ).map((a) => ({ category: a.job.category, experienceLevel: a.job.experienceLevel }));
+  const signals =
+    appliedSignals.length > 0
+      ? appliedSignals
+      : (
+          await prisma.savedJob.findMany({
+            where: { userId: session.user.id },
+            select: { job: { select: { category: true, experienceLevel: true } } },
+          })
+        ).map((s) => ({ category: s.job.category, experienceLevel: s.job.experienceLevel }));
+  const salaryTarget = inferSalaryTarget(signals);
+  const salaryInsight = salaryTarget.category
+    ? buildProfileSalaryInsight(
+        salaryTarget,
+        await prisma.jobDescription.findMany({
+          where: { isPublic: true },
+          select: { category: true, experienceLevel: true, salaryMin: true, salaryMax: true },
+        }),
+      )
+    : null;
   const atLimit = cvCount >= 3;
   return (
     <div className="flex min-h-full flex-col bg-muted/20">
@@ -221,6 +248,7 @@ export default async function DashboardPage() {
         )}
         <CvSuggestions suggestions={cvSuggestionList} />
         <JobMatchFeed jobs={matchedJobs} />
+        <ProfileSalaryInsightCard insight={salaryInsight} />
         <CandidateStats userId={session.user.id} />
         <div className="flex flex-col gap-3">
           {cvs.length === 0 && (
