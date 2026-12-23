@@ -7,7 +7,7 @@ test("notifications: /notifications page renders for logged-in user", async ({
 }) => {
   await page.goto("/notifications");
   await expect(page).toHaveURL("/notifications");
-  await expect(page.locator("main").first()).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole("main")).toBeVisible({ timeout: 15000 });
 });
 
 test("notifications: bell icon visible in navbar after login", async ({
@@ -15,7 +15,7 @@ test("notifications: bell icon visible in navbar after login", async ({
 }) => {
   await page.goto("/dashboard");
   // Bell icon has aria-label="Thông báo"
-  await expect(page.locator('[aria-label="Thông báo"]')).toBeVisible({
+  await expect(page.getByRole("link", { name: "Thông báo" })).toBeVisible({
     timeout: 15000,
   });
 });

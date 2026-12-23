@@ -43,3 +43,17 @@ export async function registerAndLogin(
 
   return { email, password };
 }
+
+/** Opens the login page and submits the email and password step. */
+export async function submitCredentials(page: Page, email: string, password: string) {
+  await page.goto("/login");
+  await waitForHydration(page);
+  await page.fill('[name="email"]', email);
+  await page.fill('[name="password"]', password);
+  await page.click('button[type="submit"]');
+}
+
+export async function login(page: Page, email: string, password: string) {
+  await submitCredentials(page, email, password);
+  await page.waitForURL("/dashboard", { timeout: 30000 });
+}

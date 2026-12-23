@@ -18,6 +18,20 @@ describe("buildCsp", () => {
   });
 });
 
+describe("buildCsp nonce", () => {
+  it("allows inline scripts through the nonce only, never 'unsafe-inline'", () => {
+    for (const isProd of [true, false]) {
+      const csp = buildCsp({ isProd, nonce: "abc123" });
+      expect(csp).toMatch(/script-src [^;]*'nonce-abc123'/);
+      expect(csp).not.toMatch(/script-src [^;]*'unsafe-inline'/);
+    }
+  });
+
+  it("omits the nonce when none is given", () => {
+    expect(buildCsp({ isProd: true })).not.toContain("nonce");
+  });
+});
+
 describe("buildCsp connect-src", () => {
   it("khong con dung 'https:' rong cho connect-src", () => {
     const csp = buildCsp({ isProd: true });

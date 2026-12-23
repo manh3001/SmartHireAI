@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { NextResponse } from "next/server";
 import { routeDecision } from "@/lib/auth/route-rules";
+import { buildCsp } from "@/lib/security/csp";
 
 export default auth((req) => {
   const decision = routeDecision(req.nextUrl.pathname, req.auth);
@@ -13,7 +14,16 @@ export default auth((req) => {
   if (decision === "forbidden") {
     return NextResponse.redirect(new URL("/dashboard", req.nextUrl));
   }
-  // allow -> không trả gì, request đi tiếp
+
+  // Next.js reads the nonce from the request's CSP header and adds it to its own scripts.
+  const nonce = btoa(crypto.randomUUID());
+  const csp = buildCsp({ isProd: process.env.NODE_ENV === "production", nonce });
+  const headers = new Headers(req.headers);
+  headers.set("x-nonce", nonce);
+  headers.set("Content-Security-Policy", csp);
+  const response = NextResponse.next({ request: { headers } });
+  response.headers.set("Content-Security-Policy", csp);
+  return response;
 });
 
 export const config = {

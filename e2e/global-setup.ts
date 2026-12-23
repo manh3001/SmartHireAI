@@ -1,9 +1,10 @@
 import { chromium, type FullConfig } from "@playwright/test";
 import * as fs from "fs";
 import * as path from "path";
+import { E2E_BASE_URL } from "./env";
 
-// Rate-limiter budget: this setup uses 2 of the 5 registrations/hour (in-memory).
-// auth.spec.ts uses ~2 more. Total per run: ~4. Restart dev server to reset between runs.
+// Rate-limiter budget: this setup uses 2 of the 5 registrations/hour (in-memory) and
+// auth.spec.ts uses the other 3. Every run starts a fresh server, which resets the count.
 
 const STATE_DIR = path.join(__dirname, ".auth");
 
@@ -53,7 +54,7 @@ async function registerAndSaveState(
 }
 
 export default async function globalSetup(_config: FullConfig) {
-  const baseURL = _config.projects[0]?.use?.baseURL ?? "http://localhost:3000";
+  const baseURL = _config.projects[0]?.use?.baseURL ?? E2E_BASE_URL;
   if (!fs.existsSync(STATE_DIR)) {
     fs.mkdirSync(STATE_DIR, { recursive: true });
   }
