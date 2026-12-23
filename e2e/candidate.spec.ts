@@ -7,7 +7,7 @@ test("candidate: /jobs page loads and shows search UI", async ({ page }) => {
   await page.goto("/jobs");
   await expect(page).toHaveURL("/jobs");
   // Page renders without redirect (not pushed back to /login)
-  await expect(page.locator("main")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole("main")).toBeVisible({ timeout: 15000 });
 });
 
 test("candidate: /jobs detail page loads when clicking job card", async ({
@@ -20,7 +20,7 @@ test("candidate: /jobs detail page loads when clicking job card", async ({
   if (hasJobs) {
     await firstJobLink.click();
     await expect(page).toHaveURL(/\/jobs\/.+/);
-    await expect(page.locator("main")).toBeVisible();
+    await expect(page.getByRole("main")).toBeVisible();
   } else {
     // DB empty — skip assertion, page already loaded successfully
     await expect(page).toHaveURL("/jobs");

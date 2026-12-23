@@ -38,9 +38,9 @@ A full-stack, two-sided recruitment platform with AI assistance. Candidates buil
 - Job alert emails for saved search criteria
 
 **Quality & Operations**
-- GitHub Actions CI: lint → test → build on every push/PR
+- GitHub Actions CI: lint → test → build, plus Playwright e2e, on every push/PR
 - Error monitoring: Sentry (client + server, via `instrumentation.ts`)
-- Playwright e2e tests: auth, candidate, recruiter, and notifications flows (local dev tool)
+- Playwright e2e tests: auth, password reset, 2FA, candidate, recruiter, and notifications flows
 - 279 Vitest unit tests (TDD, pure logic)
 
 ---
@@ -145,7 +145,7 @@ npm run make-admin -- your@email.com
 | `npm test` | Run unit tests (Vitest) |
 | `npm run test:watch` | Vitest in watch mode |
 | `npm run lint` | ESLint |
-| `npm run e2e` | Run Playwright e2e tests (requires dev server) |
+| `npm run e2e` | Run Playwright e2e tests (requires a local Postgres, see [Testing](#testing)) |
 
 > All database commands prepend `NODE_OPTIONS=--dns-result-order=ipv4first` to avoid IPv6 issues with Neon.
 
@@ -155,8 +155,16 @@ npm run make-admin -- your@email.com
 
 ```bash
 npm test          # 279 Vitest unit tests
-npm run e2e       # Playwright e2e (auth / candidate / recruiter / notifications)
+npm run e2e       # Playwright e2e (auth / password reset / 2FA / candidate / recruiter / notifications)
 ```
+
+The e2e suite needs a throwaway local Postgres, and Chromium (`npx playwright install chromium`):
+
+```bash
+docker run -d --rm --name smarthire-e2e-db -p 55432:5432 -e POSTGRES_USER=e2e -e POSTGRES_PASSWORD=e2e -e POSTGRES_DB=e2e postgres:16-alpine
+```
+
+It pushes the schema and starts its own server on port 3100. Stop `npm run dev` first, because Next.js allows one dev server per project. To use another local database, set `E2E_DATABASE_URL`; hosts other than localhost are refused, so the suite cannot write to your real database.
 
 Unit tests cover pure logic (schema validation, scoring, normalization, realtime poll decisions). Database, route, and React component code is tested end-to-end via Playwright.
 
@@ -207,7 +215,7 @@ scripts/                   Utility scripts (make-admin, seed, migrate-logos)
 - **AI features show "GEMINI_API_KEY not configured":** add `GEMINI_API_KEY` to `.env` and restart.
 - **Login fails after changing `.env`:** restart the dev server to reload environment variables.
 - **Web Push not working:** generate VAPID keys with `npx web-push generate-vapid-keys` and set all four `VAPID_*` env vars. Requires HTTPS in production.
-- **E2E tests fail on second run within an hour:** the in-memory rate limiter caps registrations at 5/hour. Restart the dev server to reset.
+- **E2E tests cannot connect to the database:** start the local Postgres container shown in [Testing](#testing).
 
 ---
 
@@ -250,9 +258,9 @@ Sàn tuyển dụng 2 chiều tích hợp AI: ứng viên tạo CV có cấu tr�
 - Email job alert cho tiêu chí tìm kiếm đã lưu
 
 **Chất lượng & Vận hành**
-- GitHub Actions CI: lint → test → build trên mỗi push/PR
+- GitHub Actions CI: lint → test → build, kèm Playwright e2e, trên mỗi push/PR
 - Error monitoring: Sentry (client + server, qua `instrumentation.ts`)
-- Playwright e2e: auth, candidate, recruiter, notifications (công cụ dev local)
+- Playwright e2e: auth, đặt lại mật khẩu, 2FA, candidate, recruiter, notifications
 - 279 Vitest unit test (TDD, logic thuần)
 
 ---
@@ -316,5 +324,5 @@ npm run make-admin -- your@email.com
 - **Tính năng AI báo lỗi:** thiếu `GEMINI_API_KEY` trong `.env`.
 - **Đăng nhập lỗi sau khi đổi `.env`:** khởi động lại dev server.
 - **Web Push không hoạt động:** chạy `npx web-push generate-vapid-keys` rồi điền 4 biến `VAPID_*`. Cần HTTPS trên production.
-- **E2E test lỗi khi chạy lần 2 trong cùng 1 giờ:** rate limiter in-memory giới hạn 5 lần đăng ký/giờ — khởi động lại dev server để reset.
+- **E2E test không kết nối được database:** khởi động container Postgres local ở mục [Testing](#testing).
 
