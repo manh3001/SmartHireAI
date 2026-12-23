@@ -63,7 +63,7 @@ export default async function DashboardPage() {
               hasJob: jobs.length > 0,
             })}
           />
-          <div className="mb-6 flex items-center justify-between">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 className="text-2xl font-bold text-foreground">Tin tuyển dụng của bạn</h1>
               <p className="text-sm text-muted-foreground">Xin chào, {session.user.name}</p>
@@ -232,12 +232,12 @@ export default async function DashboardPage() {
             hasJob: false,
           })}
         />
-        <div className="mb-6 flex items-center justify-between">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-foreground">CV của bạn</h1>
             <p className="text-sm text-muted-foreground">Xin chào, {session.user.name}</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <ImportCvButton />
             {!atLimit ? (
               <form action={createCv}>
