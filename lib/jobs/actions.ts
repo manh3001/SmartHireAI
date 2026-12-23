@@ -6,11 +6,11 @@ import { CACHE_TAGS } from "@/lib/cache/tags";
 import prisma from "@/lib/db/prisma";
 import { requireUser, requireRole } from "@/lib/auth/session";
 import { isEmailVerified } from "@/lib/auth/require-verified";
-import { jobSchema } from "./schema";
-import { parseSalaryInput } from "./salary";
+import { parseJobForm } from "./job-form";
 import { notifyMatchingAlerts } from "./alert-notify";
 
-export async function createJobDescription(formData: FormData): Promise<void> {
+/** Redirects on success, so a returned value is always an error. */
+export async function createJobDescription(formData: FormData): Promise<{ error: string }> {
   const session = await requireRole("RECRUITER");
 
   const rec = await prisma.user.findUnique({
@@ -19,39 +19,11 @@ export async function createJobDescription(formData: FormData): Promise<void> {
   });
   if (!isEmailVerified(rec)) redirect("/dashboard?verify=1");
 
-  const parsed = jobSchema.safeParse({
-    title: String(formData.get("title") ?? "").trim(),
-    company: String(formData.get("company") ?? "").trim(),
-    rawText: String(formData.get("rawText") ?? "").trim(),
-    location: String(formData.get("location") ?? "").trim(),
-    skills: String(formData.get("skills") ?? "").trim(),
-    category: String(formData.get("category") ?? ""),
-    employmentType: String(formData.get("employmentType") ?? ""),
-    experienceLevel: String(formData.get("experienceLevel") ?? ""),
-    workMode: String(formData.get("workMode") ?? ""),
-    salaryMin: parseSalaryInput(String(formData.get("salaryMin") ?? "")),
-    salaryMax: parseSalaryInput(String(formData.get("salaryMax") ?? "")),
-    salaryNegotiable: formData.get("salaryNegotiable") === "1",
-  });
-  if (!parsed.success) redirect("/jobs/new");
+  const parsed = parseJobForm(formData);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
 
   const job = await prisma.jobDescription.create({
-    data: {
-      userId: session.user.id,
-      title: parsed.data.title,
-      company: parsed.data.company,
-      rawText: parsed.data.rawText,
-      location: parsed.data.location,
-      skills: parsed.data.skills,
-      category: parsed.data.category,
-      employmentType: parsed.data.employmentType,
-      experienceLevel: parsed.data.experienceLevel,
-      workMode: parsed.data.workMode ?? null,
-      salaryMin: parsed.data.salaryMin,
-      salaryMax: parsed.data.salaryMax,
-      salaryNegotiable: parsed.data.salaryNegotiable,
-      isPublic: true,
-    },
+    data: { ...parsed.data, userId: session.user.id, isPublic: true },
   });
 
   await notifyMatchingAlerts({
@@ -71,6 +43,27 @@ export async function createJobDescription(formData: FormData): Promise<void> {
 
   revalidateTag(CACHE_TAGS.jobs, "max");
   redirect("/dashboard");
+}
+
+/** Redirects on success. Does not notify job alerts again, since the job is not new. */
+export async function updateJobDescription(
+  jobId: string,
+  formData: FormData,
+): Promise<{ error: string }> {
+  const session = await requireRole("RECRUITER");
+
+  const parsed = parseJobForm(formData);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  const { count } = await prisma.jobDescription.updateMany({
+    where: { id: jobId, userId: session.user.id, isPublic: true },
+    data: parsed.data,
+  });
+  if (count === 0) return { error: "Không tìm thấy tin tuyển dụng" };
+
+  revalidateTag(CACHE_TAGS.dashboard, "max");
+  revalidateTag(CACHE_TAGS.jobs, "max");
+  redirect(`/jobs/${jobId}`);
 }
 
 export async function deleteJobDescription(formData: FormData): Promise<void> {

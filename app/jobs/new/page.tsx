@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import NewJobForm from "./NewJobForm";
+import JobForm from "@/components/jobs/JobForm";
+import { createJobDescription } from "@/lib/jobs/actions";
 
 export default async function NewJobPage() {
   const session = await auth();
@@ -18,7 +19,7 @@ export default async function NewJobPage() {
         <Card className="mt-3">
           <CardHeader><CardTitle className="text-primary">Đăng tin tuyển dụng</CardTitle></CardHeader>
           <CardContent>
-            <NewJobForm />
+            <JobForm mode="create" action={createJobDescription} />
           </CardContent>
         </Card>
       </main>

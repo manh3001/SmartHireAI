@@ -22,7 +22,7 @@ export default defineConfig({
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
-      testMatch: /(auth|csp|password-reset|two-factor)\.spec\.ts/,
+      testMatch: /(auth|csp|edit-job|password-reset|two-factor)\.spec\.ts/,
     },
     {
       name: "chromium-candidate",

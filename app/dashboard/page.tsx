@@ -110,10 +110,19 @@ export default async function DashboardPage() {
                       </div>
                     </div>
                   </div>
-                  <form action={deleteJobDescription}>
-                    <input type="hidden" name="id" value={j.id} />
-                    <Button variant="ghost" size="sm" type="submit" className="text-muted-foreground hover:text-destructive">Xóa</Button>
-                  </form>
+                  <div className="flex items-center gap-1">
+                    <Link
+                      href={`/jobs/${j.id}/edit`}
+                      aria-label={`Sửa tin ${j.title}`}
+                      className={buttonVariants({ variant: "ghost", size: "sm" })}
+                    >
+                      Sửa
+                    </Link>
+                    <form action={deleteJobDescription}>
+                      <input type="hidden" name="id" value={j.id} />
+                      <Button variant="ghost" size="sm" type="submit" className="text-muted-foreground hover:text-destructive">Xóa</Button>
+                    </form>
+                  </div>
                 </CardContent>
               </Card>
             ))}

@@ -17,6 +17,7 @@ import SaveJobButton from "../SaveJobButton";
 import { absoluteUrl } from "@/lib/seo/url";
 import { metaDescription } from "@/lib/seo/job-seo";
 import { buildJobPostingJsonLd } from "@/lib/seo/job-jsonld";
+import { serializeJsonLd } from "@/lib/seo/json-ld";
 import ViewTracker from "@/components/jobs/ViewTracker";
 
 export async function generateMetadata({
@@ -137,6 +138,11 @@ export default async function JobDetailPage({
           Xem ứng viên đã nộp
         </Link>
       )}
+      {isOwnerRecruiter && (
+        <Link href={`/jobs/${job.id}/edit`} className={buttonVariants({ variant: "outline" })}>
+          Sửa tin
+        </Link>
+      )}
       {companyProfile && (
         <Link href={`/companies/${companyProfile.id}`} className="self-center text-sm text-primary hover:underline">
           Xem trang công ty →
@@ -152,7 +158,7 @@ export default async function JobDetailPage({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(buildJobPostingJsonLd(job, absoluteUrl(`/jobs/${job.id}`))),
+            __html: serializeJsonLd(buildJobPostingJsonLd(job, absoluteUrl(`/jobs/${job.id}`))),
           }}
         />
         <Link href="/jobs" className="text-sm text-primary hover:underline">← Về danh sách</Link>

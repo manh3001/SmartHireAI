@@ -5,6 +5,7 @@ import remarkGfm from "remark-gfm";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { getAllPosts, getPost } from "@/lib/blog/posts";
+import { serializeJsonLd } from "@/lib/seo/json-ld";
 import { buildArticleJsonLd } from "@/lib/blog/article-jsonld";
 import { absoluteUrl } from "@/lib/seo/url";
 
@@ -37,7 +38,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
       <main className="mx-auto w-full max-w-3xl flex-1 p-4 sm:p-6">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(buildArticleJsonLd(meta, absoluteUrl(`/blog/${slug}`))) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildArticleJsonLd(meta, absoluteUrl(`/blog/${slug}`))) }}
         />
         {meta.tag && <span className="text-xs font-medium text-primary">{meta.tag}</span>}
         <h1 className="mt-1 text-3xl font-bold text-foreground">{meta.title}</h1>
