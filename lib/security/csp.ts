@@ -9,12 +9,19 @@ function sentryConnectSrc(dsn?: string): string {
 
 export function buildCsp({
   isProd,
+  nonce,
   sentryDsn = process.env.NEXT_PUBLIC_SENTRY_DSN,
 }: {
   isProd: boolean;
+  /** Per-request value. Next.js puts it on its inline scripts, which are blocked without it. */
+  nonce?: string;
   sentryDsn?: string;
 }): string {
-  const scriptSrc = isProd ? "'self'" : "'self' 'unsafe-eval' 'unsafe-inline'";
+  const scriptSrc = [
+    "'self'",
+    ...(nonce ? [`'nonce-${nonce}'`] : []),
+    ...(isProd ? [] : ["'unsafe-eval'"]), // React and Turbopack use eval in development only
+  ].join(" ");
   const connectSrc = `'self'${sentryConnectSrc(sentryDsn)}`;
   return [
     "default-src 'self'",
