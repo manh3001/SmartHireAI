@@ -5,8 +5,14 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { getNotificationSignal } from "@/lib/notifications/poll";
 import RealtimeProvider from "@/components/RealtimeProvider";
 import PushRegistrar from "@/components/PushRegistrar";
-import { NavLinks, MobileNavLinks } from "@/components/NavLinks";
+import { NavLinks, NavMenu } from "@/components/NavLinks";
 import ThemeToggle from "@/components/ThemeToggle";
+import { cn } from "@/lib/utils";
+
+async function signOutAction() {
+  "use server";
+  await signOut({ redirectTo: "/login" });
+}
 
 export default async function Navbar() {
   const session = await auth();
@@ -29,7 +35,12 @@ export default async function Navbar() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-border bg-background/80 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
+      <div
+        className={cn(
+          "mx-auto flex h-14 items-center justify-between gap-4 px-4",
+          loggedIn ? "max-w-7xl" : "max-w-6xl",
+        )}
+      >
         {/* Vùng trái: thương hiệu + điều hướng */}
         <div className="flex min-w-0 items-center gap-6">
           <Link
@@ -41,17 +52,16 @@ export default async function Navbar() {
           </Link>
           <Link
             href="/blog"
-            className="hidden shrink-0 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground sm:block"
+            className={cn(
+              "hidden shrink-0 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground",
+              loggedIn ? "xl:block" : "sm:block",
+            )}
           >
             Cẩm nang
           </Link>
           {loggedIn && (
-            <nav className="hidden items-center gap-5 sm:flex">
-              <NavLinks
-                isAdmin={role === "ADMIN"}
-                isRecruiter={role === "RECRUITER"}
-                isCandidate={role === "CANDIDATE"}
-              />
+            <nav className="hidden items-center gap-5 xl:flex">
+              <NavLinks role={role} />
             </nav>
           )}
         </div>
@@ -65,13 +75,6 @@ export default async function Navbar() {
                 initialLatestId={signal.latest?.id ?? null}
               />
               <PushRegistrar />
-
-              <nav className="flex items-center gap-4 sm:hidden">
-                <MobileNavLinks
-                  isRecruiter={role === "RECRUITER"}
-                  isCandidate={role === "CANDIDATE"}
-                />
-              </nav>
 
               {/* Nhóm tiện ích: theme + thông báo */}
               <div className="flex items-center gap-1">
@@ -98,7 +101,7 @@ export default async function Navbar() {
                   {initial}
                 </span>
                 <span className="flex min-w-0 flex-col leading-tight">
-                  <span className="truncate text-sm font-medium text-foreground">
+                  <span className="max-w-32 truncate text-sm font-medium text-foreground">
                     {name}
                   </span>
                   <span className="text-xs text-muted-foreground">{roleLabel}</span>
@@ -107,19 +110,18 @@ export default async function Navbar() {
 
               <Link
                 href="/settings/security"
-                className={buttonVariants({ variant: "ghost", size: "sm" })}
+                className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "hidden xl:inline-flex")}
               >
                 Bảo mật
               </Link>
 
-              <form
-                action={async () => {
-                  "use server";
-                  await signOut({ redirectTo: "/login" });
-                }}
-              >
+              <form action={signOutAction} className="hidden xl:block">
                 <Button type="submit" variant="outline" size="sm">Đăng xuất</Button>
               </form>
+
+              <div className="xl:hidden">
+                <NavMenu role={role} signOutAction={signOutAction} />
+              </div>
             </>
           ) : (
             <>
