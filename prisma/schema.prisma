@@ -321,6 +321,7 @@ model SavedJob {
   user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   jobId     String
   job       JobDescription @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  note      String         @default("")
   createdAt DateTime       @default(now())
 
   @@unique([userId, jobId])
