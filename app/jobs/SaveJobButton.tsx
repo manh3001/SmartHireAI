@@ -21,7 +21,16 @@ export default function SaveJobButton({
     e.preventDefault();
     e.stopPropagation();
     setPending(true);
-    const r = await toggleSaveJob(jobId);
+    let r = await toggleSaveJob(jobId);
+    if (!r.ok && r.hasNote) {
+      if (!window.confirm("Bỏ lưu tin này sẽ xóa luôn ghi chú của bạn. Tiếp tục?")) {
+        // The recommendations page does not know which jobs are already saved.
+        setSaved(true);
+        setPending(false);
+        return;
+      }
+      r = await toggleSaveJob(jobId, true);
+    }
     if (r.ok) {
       setSaved(r.saved);
       toast.success(r.saved ? "Đã lưu tin" : "Đã bỏ lưu");
