@@ -11,6 +11,7 @@ import ImportCvButton from "./ImportCvButton";
 import RecruiterStats from "./RecruiterStats";
 import RecruiterAnalytics from "@/components/dashboard/RecruiterAnalytics";
 import RecruiterFunnel from "@/components/dashboard/RecruiterFunnel";
+import WeeklyApplications from "@/components/dashboard/WeeklyApplications";
 import CandidateStats from "./CandidateStats";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -77,6 +78,9 @@ export default async function DashboardPage() {
             </div>
           </div>
           <RecruiterStats userId={session.user.id} />
+          <Suspense fallback={<div className="mb-8 h-72 animate-pulse rounded-xl bg-muted" />}>
+            <WeeklyApplications userId={session.user.id} />
+          </Suspense>
           <Suspense fallback={<div className="mb-6 h-48 animate-pulse rounded-xl bg-muted" />}>
             <RecruiterAnalytics userId={session.user.id} />
           </Suspense>
